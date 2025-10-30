@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>생산관제 PARVIS - 메인</title>
+  <style>
+    :root{
+      --bg:#f5f6f8; --panel:#ffffff; --ink:#111827; --sub:#6b7280; --line:#e5e7eb; --primary:#2563eb; --accent:#93c5fd; --danger:#ef4444;
+      --stack:#4f86c6; --stack-edge:#2f5e99;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Pretendard,Apple SD Gothic Neo,"Noto Sans KR",sans-serif}
+    .wrap{max-width:1200px;margin:40px auto;padding:0 16px}
+    h1{font-size:28px;margin:0 0 16px}
+    .app{background:var(--panel);border:1px solid #c7d2fe;border-radius:12px;padding:20px;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+
+    .app-header{display:flex;align-items:center;gap:16px;justify-content:space-between;margin-bottom:16px}
+    .title{font-weight:700;font-size:22px}
+    .factory{flex:1;max-width:520px}
+    select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+    .eta{font-weight:700}
+
+    .layout{display:grid;grid-template-columns:1.2fr .9fr;gap:20px}
+
+    .left{display:grid;grid-template-rows:auto 1fr auto;gap:16px}
+    .stacks{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+    .stack{height:54px;position:relative}
+    .plate{position:absolute;inset:auto 6px 0 6px;height:14px;border-radius:4px;background:var(--stack);border:2px solid var(--stack-edge);box-shadow:inset 0 -2px 0 rgba(255,255,255,.25)}
+    .plate:nth-child(2){bottom:16px}
+    .plate:nth-child(3){bottom:32px}
+
+    .chat{border:1px dashed var(--line);border-radius:10px;min-height:260px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:18px}
+
+    .right{display:grid;grid-template-rows:auto 1fr auto;gap:16px}
+    .lists{display:grid;grid-template-columns:1fr 60px 1fr;gap:12px}
+
+    .panel{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;position:relative}
+    .panel h3{margin:0 0 8px;font-size:14px;color:var(--sub);font-weight:700;text-align:center}
+
+    .list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;position:relative}
+    .item{padding:10px;border:1px solid var(--line);border-radius:8px;background:#f9fafb;cursor:pointer;position:relative;transition:transform .1s ease, box-shadow .1s ease;}
+    .item:hover{transform:scale(1.02);box-shadow:0 3px 10px rgba(0,0,0,0.08);}
+    .item.active{outline:2px solid var(--primary);background:#eff6ff}
+    .item.danger{background:#fee2e2;border-color:#fecaca}
+
+    .btn-row{display:flex;gap:8px}
+    button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;cursor:pointer}
+    button.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+    button.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+
+    .arrows{display:grid;place-items:center;gap:12px}
+
+    .bottom{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+    .footer{margin-top:6px;border-top:1px dashed var(--line);padding-top:10px;display:flex;gap:12px}
+
+    /* Tooltip 스타일 */
+    .tooltip {
+      position: absolute;
+      background: linear-gradient(145deg, #ffffff, #f9fafc);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 200;
+      width: 240px;
+      animation: fadeIn .2s ease;
+    }
+    .tooltip div {
+      display: flex;
+      justify-content: space-between;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed #e5e7eb;
+    }
+    .tooltip div:last-child{border:none}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Main 화면</h1>
+    <section class="app" aria-label="생산관제 PARVIS">
+      <div class="app-header">
+        <div class="title">생산관제 PARVIS</div>
+        <div class="factory">
+          <select id="factory">
+            <option>Factory Select (Drop Down)</option>
+            <option>광양 1공장</option>
+            <option>광양 2공장</option>
+            <option>포항 1공장</option>
+          </select>
+        </div>
+        <div class="eta">Estimated D. Time : <span id="eta">06Hr 20Min</span></div>
+      </div>
+
+      <div class="layout">
+        <div class="left">
+          <div class="stacks" aria-label="Slab grid"></div>
+          <div class="chat">Chat bot</div>
+          <div class="bottom">
+            <button class="panel" id="btnSim">Simulation (Button)</button>
+            <button class="panel" id="btnOrder">압연 지시 (Button)</button>
+          </div>
+        </div>
+
+        <div class="right">
+          <div class="lists">
+            <div class="panel">
+              <h3>Select List</h3>
+              <div class="list" id="selectList"></div>
+              <div class="footer">
+                <button id="btnSelectAll">전체선택</button>
+                <button class="danger" id="btnResetLeft">Reset</button>
+              </div>
+            </div>
+            <div class="arrows">
+              <button id="btnRemove">Remove →</button>
+              <button id="btnAppend">← Append</button>
+            </div>
+            <div class="panel">
+              <h3>Suggestion List</h3>
+              <div class="list" id="sugList"></div>
+              <div class="footer">
+                <button id="btnSugAll">전체선택</button>
+                <button class="danger" id="btnResetRight">Reset</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" aria-live="polite">
+            HCR 미발생 될 Slab 가 몇 개 어쩌고저쩌고
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Tooltip -->
+  <div class="tooltip" id="tooltip">
+    <div><span>Slab 번호</span><span id="tipId"></span></div>
+    <div><span>행선</span><span id="tipDest"></span></div>
+    <div><span>HCR지시</span><span id="tipHcr"></span></div>
+    <div><span>납기일</span><span id="tipDue"></span></div>
+    <div><span>강종</span><span id="tipGrade"></span></div>
+    <div><span>두께</span><span id="tipThk"></span></div>
+    <div><span>폭</span><span id="tipWidth"></span></div>
+    <div><span>중량</span><span id="tipWeight"></span></div>
+    <div><span>열연코일번호</span><span id="tipCoil"></span></div>
+    <div><span>HC구분</span><span id="tipHc"></span></div>
+  </div>
+
+  <script>
+    const stacks=document.querySelector('.stacks');
+    for(let i=0;i<24;i++){
+      const s=document.createElement('div');s.className='stack';
+      for(let j=0;j<3;j++){const p=document.createElement('div');p.className='plate';s.appendChild(p);}stacks.appendChild(s);
+    }
+
+    const leftIds=["SB00010011","SB00010012","SB00010013","SB00010014","SB00010015"];
+    const rightIds=["SB00010021","SB00010022","SB00010023","SB00010024","SB00010025"];
+    const selectList=document.getElementById('selectList');
+    const sugList=document.getElementById('sugList');
+
+    function makeItem(id,danger=false){
+      const div=document.createElement('div');
+      div.className='item'+(danger?' danger':'');
+      div.textContent=id;
+      div.tabIndex=0;div.dataset.id=id;
+      div.addEventListener('click',()=>div.classList.toggle('active'));
+      div.addEventListener('mouseenter',showTooltip);
+      div.addEventListener('mouseleave',hideTooltip);
+      return div;
+    }
+
+    function load(){
+      selectList.innerHTML='';
+      leftIds.forEach((id,i)=>selectList.appendChild(makeItem(id,i===4)));
+      sugList.innerHTML='';
+      rightIds.forEach(id=>sugList.appendChild(makeItem(id)));
+    }
+    load();
+
+    function move(source,target){[...source.querySelectorAll('.item.active')].forEach(el=>{el.classList.remove('active');target.appendChild(el);});}
+
+    document.getElementById('btnRemove').onclick=()=>move(selectList,sugList);
+    document.getElementById('btnAppend').onclick=()=>move(sugList,selectList);
+    document.getElementById('btnSelectAll').onclick=()=>selectList.querySelectorAll('.item').forEach(i=>i.classList.add('active'));
+    document.getElementById('btnSugAll').onclick=()=>sugList.querySelectorAll('.item').forEach(i=>i.classList.add('active'));
+    document.getElementById('btnResetLeft').onclick=load;
+    document.getElementById('btnResetRight').onclick=load;
+
+    document.getElementById('btnSim').onclick=()=>alert('시뮬레이션을 실행합니다 (데모).');
+    document.getElementById('btnOrder').onclick=()=>alert('압연 지시를 전송합니다 (데모).');
+
+    const tooltip=document.getElementById('tooltip');
+    const tipIds=['Id','Dest','Hcr','Due','Grade','Thk','Width','Weight','Coil','Hc'];
+    const tipEls={};
+    tipIds.forEach(k=>tipEls[k]=document.getElementById('tip'+k));
+
+    const slabData={
+      'SB00010011':{행선:'1열연',HCR:'HCR필수',납기일:'2025-11-01',강종:'SS400',두께:'150mm',폭:'900mm',중량:'25ton',열연코일번호:'HC001',HC구분:'A'},
+      'SB00010012':{행선:'2열연',HCR:'HCR필수',납기일:'2025-11-02',강종:'SPHC',두께:'120mm',폭:'950mm',중량:'22ton',열연코일번호:'HC002',HC구분:'B'},
+      'SB00010013':{행선:'2열연',HCR:'HCR불필요',납기일:'2025-11-03',강종:'SM490',두께:'180mm',폭:'920mm',중량:'28ton',열연코일번호:'HC003',HC구분:'A'},
+      'SB00010014':{행선:'3열연',HCR:'HCR필수',납기일:'2025-11-04',강종:'SPFC590',두께:'160mm',폭:'980mm',중량:'24ton',열연코일번호:'HC004',HC구분:'C'},
+      'SB00010015':{행선:'2열연',HCR:'HCR필수',납기일:'2025-11-05',강종:'SS490',두께:'140mm',폭:'910mm',중량:'23ton',열연코일번호:'HC005',HC구분:'B'}
+    };
+
+    function showTooltip(e){
+      const id=e.currentTarget.dataset.id;const d=slabData[id]||{};
+      tipEls.Id.textContent=id;
+      tipEls.Dest.textContent=d.행선||'-';tipEls.Hcr.textContent=d.HCR||'-';tipEls.Due.textContent=d.납기일||'-';
+      tipEls.Grade.textContent=d.강종||'-';tipEls.Thk.textContent=d.두께||'-';tipEls.Width.textContent=d.폭||'-';tipEls.Weight.textContent=d.중량||'-';tipEls.Coil.textContent=d.열연코일번호||'-';tipEls.Hc.textContent=d.HC구분||'-';
+      const rect=e.currentTarget.getBoundingClientRect();
+      tooltip.style.display='flex';
+      tooltip.style.top=window.scrollY+rect.top-tooltip.offsetHeight-8+'px';
+      tooltip.style.left=rect.left+'px';
+    }
+
+    function hideTooltip(){tooltip.style.display='none';}
+  </script>
+</body>
+</html>
